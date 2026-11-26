@@ -1,0 +1,128 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,geometry,setspace,amsmath,amssymb,fancyhdr,url}
+\geometry{top=2cm,bottom=2cm,left=2.5cm,right=2.5cm}
+\setstretch{1.15}
+\pagestyle{fancy}\fancyhf{}\rfoot{\thepage}
+\renewcommand{\contentsname}{Cuprins}
+\begin{document}
+\begin{titlepage}\begin{center}
+\textbf{MINISTERUL EDUCAȚIEI ȘI CERCETĂRII AL REPUBLICII MOLDOVA}\\[0.5em]
+\textbf{UNIVERSITATEA TEHNICĂ A MOLDOVEI}\\
+Facultatea Calculatoare, Informatică și Microelectronică\\
+Departamentul Ingineria Software și Automatică
+\vspace{3cm}
+{\Large\bfseries RAPORT}\\[0.7em]
+{\large Lucrare de laborator nr. 6}\\[0.5em]
+{\large Funcții hash și semnături digitale}\\[0.7em]
+Disciplina: Criptografie\\ RSA și ElGamal cu HAVAL-256/4
+\vspace{2.5cm}
+\begin{flushright}Realizat de: Tacu Igor, FAF-242\\[0.5em]
+Lector: Maia Zaica\end{flushright}
+\vfill\textbf{Chișinău --- 2026}
+\end{center}\end{titlepage}
+\pagenumbering{roman}\tableofcontents\newpage\pagenumbering{arabic}
+
+\section{Datele lucrării}
+Semnez mesajul recuperat la laboratorul 2, varianta 23. Numărul meu de ordine
+este $k=23$, deci indicele din ambele liste este $i=(23\bmod24)+1=24$.
+Funcția atribuită este \textbf{HAVAL-256/4}, care produce 256 de biți după
+patru treceri. Ambele semnături folosesc același hash convertit în număr zecimal.
+
+Mesajul este conținutul exact al fișierului
+\texttt{lab2/plaintext\_v23.txt}, inclusiv spațiile, semnele de punctuație și
+sfârșiturile de linie. Are \textbf{3772 octeți} și începe cu
+\emph{``friedman did some genetics work for him''}. Pentru identificarea
+exactă a octeților, SHA-256 al fișierului este
+\begin{center}\small\texttt{3faf5ffd85f9c0e8b291b48eacc06a4cb58f928d5e1bf09c5c78c65eb7695a00}.\end{center}
+Acest SHA-256 identifică fișierul sursă; semnăturile folosesc HAVAL.
+
+\section{Amprenta HAVAL-256/4}
+Programul \texttt{haval\_cli.cpp} calculează HAVAL pe octeții originali, fără
+normalizare sau conversie la litere mari. Amprenta de 32 octeți este
+\begin{center}\small\texttt{82a5f6382c6640bc0ea03cc963ef86b38405828a55c6bba70bccf28c51505835}.\end{center}
+Interpretată big-endian, valoarea zecimală folosită în formule este
+\begin{center}\small\ttfamily 5909389942554719296615771486005896619973\\
+2370027893590327694761878261785974837.\end{center}
+O notez $h$. Am verificat implementarea HAVAL și pe doi vectori de test:
+șirul vid produce \texttt{c92b2e23...c579b99b}, iar \texttt{a} produce
+\texttt{e686d239...39295899}. Scriptul Wolfram verifică conversia hex--zecimal.
+
+\section{Semnătura RSA}
+\subsection{Chei și semnare}
+Am generat două numere prime distincte $p_R,q_R$ de 1536 biți și am calculat
+\[
+n=p_Rq_R,\qquad \varphi(n)=(p_R-1)(q_R-1).
+\]
+În exemplul salvat, $n$ are \textbf{3072 biți}, îndeplinind cerința minimă.
+Am ales exponentul public $e=65537$ și am calculat cheia privată
+$d=e^{-1}\pmod{\varphi(n)}$. Verificările $p_Rq_R=n$ și
+$ed\bmod\varphi(n)=1$ au trecut. Modulul $n$ începe cu
+\texttt{5020211412779126...} și se termină cu
+\texttt{...6817225469603409}; numărul complet este în
+\texttt{results.json}.
+
+Semnătura RSA didactică este $\sigma=h^d\bmod n$. În exemplu, $\sigma$
+începe cu \texttt{37566138...} și se termină cu
+\texttt{...69066587}. Nu folosesc codificarea PSS,
+deoarece obiectivul este demonstrarea formulei matematice din curs.
+
+\subsection{Validare}
+Folosesc cheia publică pentru a calcula $h'=\sigma^e\bmod n$.
+Rezultatul este exact
+\begin{center}\small\ttfamily 5909389942554719296615771486005896619973\\
+2370027893590327694761878261785974837,\end{center}
+adică $h'=h$. Egalitatea este explicată de $ed\equiv1\pmod{\varphi(n)}$.
+
+\section{Semnătura ElGamal}
+\subsection{Chei și semnare}
+Folosesc numărul prim $p$ de 2048 biți dat în îndrumar, păstrat integral
+în \texttt{lab5/p.txt}, și $g=2$. Aleg aleatoriu secretul $x$,
+$1\leq x\leq p-2$, și public $y=g^x\bmod p$. Aleg un număr temporar nou
+$k$ în același interval până când $\gcd(k,p-1)=1$, pentru a exista inversul
+$k^{-1}\pmod{p-1}$. În exemplul salvat, $\gcd(k,p-1)=1$.
+
+Calculez perechea semnată
+\[
+r=g^k\bmod p,\qquad s=(h-xr)k^{-1}\bmod(p-1).
+\]
+Valoarea $r$ începe cu \texttt{1507201866448368...}, iar
+$s$ începe cu \texttt{2924260624997679...}.
+\texttt{results.json} conține integral $p,x,y,k,k^{-1},r,s$.
+
+\subsection{Validare}
+Verificatorul calculează independent
+\[
+L=g^h\bmod p,\qquad R=y^r r^s\bmod p.
+\]
+În exemplul numeric, $L=R$; ambele încep cu
+\texttt{1746888481147764...} și se termină cu
+\texttt{...336144738042254}. Din formula lui $s$
+rezultă $xr+ks\equiv h\pmod{p-1}$, deci
+$y^r r^s=g^{xr+ks}\equiv g^h\pmod p$.
+
+\section{Verificare și reproducere}
+Am rulat \texttt{make test} în \texttt{lab6}. Testele verifică vectorii
+HAVAL, refac ambele semnături pentru mesajul original și modifică primul
+octet al mesajului. După acea modificare, ambele validări eșuează.
+\texttt{signatures.py} poate genera alte chei și semnături sau verifica
+\texttt{results.json}; \texttt{wolfram.wl} exprimă aceleași formule și
+reproduce numerele salvate. Pe acest calculator nu este instalat un motor
+Wolfram, deci scriptul nu a fost executat. Rezultatele numerice au fost
+produse și verificate cu Python și C++.
+
+\section{Concluzie}
+Am obținut amprenta HAVAL-256/4 a mesajului din laboratorul 2, am semnat
+valoarea ei zecimală prin RSA și ElGamal și am validat fiecare semnătură.
+Cheile private și numărul temporar din \texttt{results.json} sunt publicate
+numai pentru demonstrația de laborator.
+
+\begin{thebibliography}{9}
+\bibitem{task}\emph{Lucrare de laborator nr. 6. Funcții hash și semnături digitale},
+îndrumarul cursului, sarcinile 2 și 3.
+\bibitem{haval} M. Gelfand, \emph{HAVAL}, implementare C++14,
+licență BSD-3-Clause, \url{https://github.com/mikedld/haval}.
+\end{thebibliography}
+\end{document}
