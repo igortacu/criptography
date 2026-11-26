@@ -36,3 +36,19 @@ has 31 letters; the 5 x 6 square uses 30, with Q mapped to K as explained in the
 - `playfair.py` - cipher and console interface
 - `test_playfair.py` - rule, round-trip, Unicode and input checks
 - `report.tex` / `report.pdf` - Romanian report
+
+## Lab 4 - DES PC-1 (variant 23)
+
+`23 mod 11 = 1`, so task 2.1 computes K+ from an eight-character DES key.
+The program prints the PC-1 table and all extracted bits. See `lab4/README.md`.
+
+## Lab 5 - Public-key cryptography
+
+RSA, ElGamal and Diffie-Hellman for the ASCII message `Tacu Igor`, with
+complete numeric results and a Wolfram Language script. See `lab5/README.md`.
+
+## Lab 6 - Hash functions and digital signatures (variant 23)
+
+HAVAL-256/4 signatures of the recovered lab 2 message using RSA (3072-bit
+modulus) and ElGamal. See `lab6/README.md` for the source, tests, numerical
+results, Wolfram script, and report.

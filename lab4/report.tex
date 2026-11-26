@@ -1,0 +1,192 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,geometry,setspace,booktabs,array,amsmath,amssymb,fancyhdr,listings,xcolor,url}
+\geometry{top=2cm,bottom=2cm,left=2.5cm,right=2.5cm}
+\setstretch{1.2}
+\pagestyle{fancy}\fancyhf{}\rfoot{\thepage}
+\renewcommand{\contentsname}{Cuprins}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,frame=single,
+  backgroundcolor=\color{black!3},breaklines=true,showstringspaces=false,
+  columns=fullflexible,keepspaces=true}
+
+\begin{document}
+\begin{titlepage}
+\begin{center}
+\textbf{MINISTERUL EDUCAȚIEI ȘI CERCETĂRII AL REPUBLICII MOLDOVA}\\[0.5em]
+\textbf{UNIVERSITATEA TEHNICĂ A MOLDOVEI}\\
+Facultatea Calculatoare, Informatică și Microelectronică\\
+Departamentul Ingineria Software și Automatică
+\vspace{3cm}
+
+{\Large\bfseries RAPORT}\\[0.7em]
+{\large Lucrare de laborator nr. 4}\\[0.5em]
+{\large Cifruri bloc. Algoritmul DES}\\[0.7em]
+Disciplina: Criptografie\\
+Varianta 23 --- sarcina 2.1
+\vspace{2.5cm}
+
+\begin{flushright}
+Realizat de: Tacu Igor, FAF-242\\[0.5em]
+Lector: Maia Zaica
+\end{flushright}
+\vfill
+\textbf{Chișinău --- 2026}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Sarcina și locul ei în DES}
+
+Numărul meu de ordine este $n=23$, deci $23\bmod11=1$. Conform listei din
+îndrumar, rezolv \textbf{sarcina 2.1}: fiind dată o cheie DES din opt simboluri,
+calculez $K^+$ prin permutarea PC-1. Programul acceptă o cheie introdusă de
+utilizator sau generează una aleatoriu; afișează tabelul PC-1 și fiecare pas.
+
+DES primește blocuri de 64 de biți și o cheie scrisă pe 64 de biți. Doar 56 de
+biți ai cheii intră efectiv în calculul subcheilor; câte un bit din fiecare octet
+este rezervat pentru paritate. PC-1 selectează și reordonează acești 56 de biți,
+producând $K^+=C_0\Vert D_0$, cu câte 28 de biți în fiecare jumătate.
+În continuare, algoritmul DES rotește $C_i$ și $D_i$, aplică PC-2 pentru a obține
+cele 16 subchei de 48 de biți și folosește câte una în fiecare rundă Feistel.
+Sarcina acestei variante se oprește la $K^+$.
+
+Într-o rundă DES, blocul trecut prin permutarea inițială se împarte în $L_0$ și
+$R_0$. Pentru runda $i$, relațiile sunt
+\[
+L_i=R_{i-1},\qquad R_i=L_{i-1}\oplus f(R_{i-1},K_i).
+\]
+Funcția $f$ extinde 32 de biți la 48, aplică XOR cu subcheia, trece prin opt
+cutii S și aplică permutarea P. După 16 runde se concatenează
+$R_{16}\Vert L_{16}$ și se aplică permutarea finală $IP^{-1}$. Această descriere
+arată unde se folosește rezultatul nostru $K^+$.
+
+\section{Numerotarea biților și tabelul PC-1}
+
+Octeții sunt citiți în ordinea caracterelor. În fiecare octet, bitul cel mai
+semnificativ este primul. Astfel bitul 1 este bitul din stânga al primului
+caracter, iar bitul 64 este bitul din dreapta al celui de-al optulea caracter.
+PC-1 se citește pe rânduri: primul bit de ieșire este bitul 57 al cheii,
+al doilea este bitul 49, și așa mai departe.
+
+\begin{center}
+\begin{tabular}{rrrrrrr}
+\toprule
+57&49&41&33&25&17&9\\
+1&58&50&42&34&26&18\\
+10&2&59&51&43&35&27\\
+19&11&3&60&52&44&36\\
+\midrule
+63&55&47&39&31&23&15\\
+7&62&54&46&38&30&22\\
+14&6&61&53&45&37&29\\
+21&13&5&28&20&12&4\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Primele patru rânduri produc $C_0$, ultimele patru produc $D_0$. Pozițiile
+8, 16, 24, 32, 40, 48, 56 și 64 nu apar în tabel: sunt biții de paritate. Tabelul
+este preluat din FIPS 46-3, anexa 1 \cite{fips}.
+
+\section{Exemplu calculat}
+
+Am introdus cheia \texttt{SECUR123}, exact opt caractere ASCII imprimabile.
+Conversia caracterelor în octeți este următoarea:
+
+\begin{center}
+\begin{tabular}{crrrcl}
+\toprule
+Poziție&Caracter&ASCII&Hex&Biți&Paritate impară\\
+\midrule
+1&S&83&53&01010011&nu\\
+2&E&69&45&01000101&da\\
+3&C&67&43&01000011&da\\
+4&U&85&55&01010101&nu\\
+5&R&82&52&01010010&da\\
+6&1&49&31&00110001&da\\
+7&2&50&32&00110010&da\\
+8&3&51&33&00110011&nu\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cheia în hexazecimal este \texttt{5345435552313233}. Ca secvență de 64 de biți:
+\begin{center}\small\texttt{01010011 01000101 01000011 01010101 01010010 00110001 00110010 00110011}\end{center}
+
+Pentru fiecare rând din PC-1 am luat bitul de la poziția indicată. Tabelul de
+mai jos arată atât pozițiile, cât și cei șapte biți produși. De exemplu, primul
+rând citește pozițiile $57,49,41,33,25,17,9$; toate au valoarea 0, deci primul
+fragment din $C_0$ este \texttt{0000000}.
+
+\begin{center}
+\small
+\begin{tabular}{cll}
+\toprule
+Fragment&Pozițiile sursă&Biții extrași\\
+\midrule
+$C_0$ r1&57 49 41 33 25 17 09&0000000\\
+$C_0$ r2&01 58 50 42 34 26 18&0000111\\
+$C_0$ r3&10 02 59 51 43 35 27&1111100\\
+$C_0$ r4&19 11 03 60 52 44 36&0001111\\
+$D_0$ r1&63 55 47 39 31 23 15&1101010\\
+$D_0$ r2&07 62 54 46 38 30 22&1000010\\
+$D_0$ r3&14 06 61 53 45 37 29&1000000\\
+$D_0$ r4&21 13 05 28 20 12 04&0001001\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Rezultatul este:
+\begin{align*}
+C_0&=\texttt{0000000000011111111000001111},\\
+D_0&=\texttt{1101010100001010000000001001},\\
+K^+&=C_0\Vert D_0=\texttt{001FE0FD50A009}_{16}.
+\end{align*}
+Forma hexazecimală are 14 cifre, adică $14\cdot4=56$ de biți.
+
+\section{Implementare și verificare}
+
+Programul \texttt{des\_pc1.py} păstrează tabelul ca opt tupluri de șapte
+poziții. Conversia în biți și permutarea sunt directe:
+\begin{lstlisting}
+bits = "".join(f"{byte:08b}" for byte in raw)
+result = "".join(bits[position - 1] for row in PC1 for position in row)
+\end{lstlisting}
+Scăderea cu 1 este necesară deoarece standardul numerotează biții de la 1,
+iar șirurile Python de la 0. Programul verifică lungimea de opt caractere și
+acceptă numai ASCII imprimabil, pentru ca fiecare caracter să corespundă
+exact unui octet. În modul aleatoriu, fiecare caracter este extras cu
+\texttt{secrets.choice} din litere și cifre.
+
+Am rulat trei teste automate. Unul verifică vectorul DES clasic:
+\begin{center}\texttt{133457799BBCDFF1}$\longrightarrow$\texttt{F0CCAAF556678F}.\end{center}
+Altul inversează
+ultimul bit al fiecărui octet și confirmă că $K^+$ rămâne identic, fiindcă
+PC-1 ignoră biții de paritate. Al treilea verifică respingerea cheilor cu
+lungime sau caractere invalide. Toate au trecut.
+
+Cheia ASCII din exemplu nu are paritate impară în fiecare octet. PC-1 este
+totuși calculabilă și produce rezultatul de mai sus. Dacă se cere o cheie DES
+cu paritate canonică, biții de paritate trebuie ajustați separat; această
+ajustare nu schimbă $K^+$.
+
+\section{Concluzie}
+
+PC-1 este o selecție și permutare fixă, nu o operație de criptare completă.
+Din opt caractere ASCII am obținut 64 de biți, am identificat cei opt biți
+de paritate și am construit $C_0$, $D_0$ și $K^+$ de 56 de biți. Calculul
+manual pe rânduri și vectorul de control confirmă implementarea.
+
+\begin{thebibliography}{9}
+\bibitem{fips} NIST, \emph{FIPS PUB 46-3: Data Encryption Standard},
+anexa 1, tabelul PC-1, \url{https://csrc.nist.gov/files/pubs/fips/46-3/final/docs/fips46-3.pdf}.
+\bibitem{task} \emph{Lucrare de laborator nr. 4. Cifruri bloc. Algoritmul DES},
+îndrumarul furnizat pentru curs, sarcina 2.1.
+\end{thebibliography}
+\end{document}
