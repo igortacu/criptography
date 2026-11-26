@@ -1,0 +1,229 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,geometry,setspace,booktabs,array,amsmath,amssymb,fancyhdr,listings,xcolor,url}
+\geometry{top=2cm,bottom=2cm,left=2.5cm,right=2.5cm}
+\setstretch{1.2}
+\pagestyle{fancy}\fancyhf{}\rfoot{\thepage}
+\renewcommand{\contentsname}{Cuprins}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,frame=single,
+  backgroundcolor=\color{black!3},breaklines=true,showstringspaces=false,
+  columns=fullflexible,keepspaces=true}
+
+\begin{document}
+\begin{titlepage}
+\begin{center}
+\textbf{MINISTERUL EDUCAȚIEI ȘI CERCETĂRII AL REPUBLICII MOLDOVA}\\[0.5em]
+\textbf{UNIVERSITATEA TEHNICĂ A MOLDOVEI}\\
+Facultatea Calculatoare, Informatică și Microelectronică\\
+Departamentul Ingineria Software și Automatică
+\vspace{3cm}
+
+{\Large\bfseries RAPORT}\\[0.7em]
+{\large Lucrare de laborator nr. 5}\\[0.5em]
+{\large Criptografia cu chei publice}\\[0.7em]
+Disciplina: Criptografie\\
+RSA, ElGamal și Diffie--Hellman
+\vspace{2.5cm}
+
+\begin{flushright}
+Realizat de: Tacu Igor, FAF-242\\[0.5em]
+Lector: Maia Zaica
+\end{flushright}
+\vfill
+\textbf{Chișinău --- 2026}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Datele lucrării și metoda de calcul}
+
+Îndrumarul cere criptarea și decriptarea mesajului \texttt{Nume Prenume} cu
+RSA și ElGamal, apoi un schimb de chei Diffie--Hellman între Alice și Bob,
+pentru o cheie AES de 256 de biți. Am folosit numele din lucrările precedente:
+\textbf{Tacu Igor}. Pentru ElGamal și Diffie--Hellman am folosit exact numărul
+prim $p$ și generatorul $g=2$ din îndrumar. Numărul are 2048 de biți și
+corespunde grupului \texttt{ffdhe2048} din RFC 7919 \cite{rfc7919}.
+
+Îndrumarul propune WolframAlpha sau Mathematica pentru calcule. Am inclus
+și un script Wolfram cu aceleași formule; el generează chei noi. În mediul
+în care am pregătit raportul nu era instalat un motor
+Wolfram; exemplul numeric din acest raport a fost produs și verificat cu
+programul Python din fișierele lucrării. Toate numerele complete, inclusiv valorile
+intermediare, sunt în \texttt{results.json}. Acest fișier este un exemplu
+didactic cu chei generate pentru laborator, nu un set de chei folosit în
+practică.
+
+\section{Codificarea mesajului}
+
+Fiecare caracter ASCII se scrie ca un octet. Concatenarea octeților produce
+un număr întreg în ordinea big-endian:
+
+\begin{center}
+\begin{tabular}{cccccccccc}
+\toprule
+Caracter&T&a&c&u&spațiu&I&g&o&r\\
+ASCII zecimal&84&97&99&117&32&73&103&111&114\\
+Hexazecimal&54&61&63&75&20&49&67&6F&72\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Prin urmare,
+\[
+\texttt{Tacu Igor}\longrightarrow
+\texttt{546163752049676F72}_{16}\longrightarrow
+m=1556544083617506619250_{10}.
+\]
+Sunt 9 octeți, adică 72 de biți înainte de eliminarea zerourilor inițiale.
+La recuperare convertesc numărul în exact 9 octeți și decodez ASCII. Această
+lungime este necesară în general pentru a nu pierde eventualele octeți zero
+de la începutul unui mesaj.
+
+\section{RSA: generarea cheilor, criptare și decriptare}
+
+Am generat două numere prime distincte $p_R$ și $q_R$ de câte 1024 de biți,
+apoi am calculat
+\[
+n=p_Rq_R,\qquad \varphi(n)=(p_R-1)(q_R-1).
+\]
+Am repetat generarea până când $n$ a avut \textbf{2048 de biți}, conform
+cerinței. Am ales exponentul public $e=65537$ și am calculat
+$d=e^{-1}\pmod{\varphi(n)}$. Verificarea numerică din exemplul salvat dă
+\[
+p_Rq_R=n,\qquad ed\bmod\varphi(n)=1,\qquad
+\operatorname{bitlength}(n)=2048.
+\]
+În fișierul cu rezultate, $n$ este numărul zecimal de 617 cifre care începe
+cu \texttt{242485168436} și se termină cu
+\texttt{749363805483}. Perechea $(n,e)$ este cheia publică,
+iar $d$ este cheia privată. Fișierul păstrează și $p_R$, $q_R$ și
+$\varphi(n)$ pentru a permite verificarea fiecărui pas.
+
+Mesajul numeric este mult mai mic decât $n$, deci aplic formulele RSA direct:
+\[
+c=m^e\bmod n,\qquad m'=c^d\bmod n.
+\]
+În exemplu, $c$ începe cu \texttt{1372921754894165} și se termină
+cu \texttt{627528163465304159}. Decriptarea a produs exact
+$m'=1556544083617506619250$, care se decodează ca \texttt{Tacu Igor}.
+
+\begin{lstlisting}
+phi = (p - 1) * (q - 1)
+d = pow(e, -1, phi)
+cipher = pow(message, e, n)
+recovered = pow(cipher, d, n)
+\end{lstlisting}
+\texttt{pow(a,b,n)} calculează exponențiere modulară eficient, fără să
+construiască mai întâi întregul $a^b$. Exemplul folosește RSA în forma
+matematică din curs, fără padding. Această formă este deterministă și nu
+trebuie folosită pentru mesaje reale; o aplicație ar folosi RSA-OAEP.
+
+\section{ElGamal: cheia publică și perechea criptată}
+
+Pentru ElGamal folosesc $p$ de 2048 de biți și $g=2$ din îndrumar. Am ales
+aleatoriu exponentul privat $x$ și exponentul temporar $k$, fiecare de
+256 de biți. Valorile din acest exemplu sunt:
+\begin{center}\scriptsize\ttfamily
+x = 98540712654960678203132231156953263745053635892516612854209397276583637793005\\
+k = 109808299741340301418918886239600460494997321277059462190217858863650043159585
+\end{center}
+Calculez cheia publică $y=g^x\bmod p$. Pentru mesajul $m<p$ obțin
+\[
+c_1=g^k\bmod p,\qquad s=y^k\bmod p,\qquad c_2=m\,s\bmod p.
+\]
+Criptograma este perechea $(c_1,c_2)$. Valorile complete pentru $y$, $c_1$,
+$s$ și $c_2$ se află în \texttt{results.json}. Decriptarea calculează
+$s'=c_1^x\bmod p$ și
+\[
+m'=c_2(s')^{-1}\bmod p.
+\]
+Am verificat numeric $s'=s$ și $m'=1556544083617506619250$;
+decodificarea produce \texttt{Tacu Igor}. Formula funcționează deoarece
+$c_1^x=(g^k)^x=(g^x)^k=y^k\pmod p$.
+
+Exponentul temporar $k$ trebuie să fie nou pentru fiecare criptare.
+ElGamal-ul demonstrat aici criptează direct numărul mesajului, fără o schemă
+modernă de codificare și protecție a integrității. Este potrivit pentru
+verificarea formulelor, nu pentru trafic real.
+
+\section{Diffie--Hellman și cheia AES-256}
+
+Alice și Bob cunosc public $p$ și $g=2$. Fiecare alege independent un secret
+aleatoriu de 256 de biți. În exemplul salvat:
+\begin{center}\scriptsize\ttfamily
+a = 78389177704877890795716323426228870664629050212543279803467611284922335034981\\
+b = 95987818782956851315755292903527520532977302357119731905369358555469028676931
+\end{center}
+Alice trimite $A=g^a\bmod p$, Bob trimite $B=g^b\bmod p$.
+Fiecare calculează local:
+\[
+S_A=B^a\bmod p,\qquad S_B=A^b\bmod p.
+\]
+Rezultatele sunt egale, fiindcă ambele sunt $g^{ab}\bmod p$. Testul asupra
+numerelor complete din \texttt{results.json} confirmă $S_A=S_B$.
+
+Pentru a obține o cheie de exact 256 de biți, codific secretul comun în 256
+de octeți big-endian și aplic SHA-256. Cheia obținută în acest exemplu este:
+\begin{center}
+\small\texttt{baf28a7e9961436f75d3a21f3d6ca9ffc53eef5ef508d9a64ff448b3f60a149a}
+\end{center}
+Are 64 de cifre hexazecimale, deci $64\cdot4=256$ de biți. Am folosit-o
+într-o criptare AES-256-GCM de control, cu nonce aleatoriu de 12 octeți:
+\begin{center}\small\texttt{64c69b09f5dd0050f37a0c15}\end{center}
+Textul criptat împreună cu tagul este
+\begin{center}\small\texttt{78babf0648f3cd24dc66a412c0db6f623c3454e86aebeb360b}.\end{center}
+Decriptarea autentificată a întors \texttt{Tacu Igor}.
+
+SHA-256 este folosit aici ca pas didactic de reducere la 256 de biți.
+Într-un protocol real s-ar folosi o funcție de derivare cu context (de
+exemplu HKDF), validarea cheilor publice și autentificarea participanților.
+Mai mult, o cheie AES de 256 de biți nu ridică automat securitatea schimbului
+Diffie--Hellman la 256 de biți; RFC 7919 estimează o rezistență mai mică
+pentru grupul \texttt{ffdhe2048} \cite{rfc7919}.
+
+\section{Verificare și fișiere livrate}
+
+Am rulat \texttt{python3 -m unittest -v test\_public\_key\_lab.py}.
+Cele patru teste refac din numerele salvate conversia ASCII, relațiile RSA,
+relațiile ElGamal, cele două calcule ale secretului Diffie--Hellman și
+decriptarea AES-GCM. Toate au trecut. Testele verifică efectiv rezultatele
+numerice, nu doar textele afișate.
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.54\textwidth}}
+\toprule
+Fișier&Conținut\\
+\midrule
+\texttt{p.txt}&Numărul prim din îndrumar, 617 cifre zecimale.\\
+\texttt{public\_key\_lab.py}&Calculele Python și generarea unui exemplu nou.\\
+\texttt{results.json}&Valorile integrale și verificabile ale exemplului din raport.\\
+\texttt{wolfram.wl}&Aceleași formule pentru Wolfram Language; generează chei noi.\\
+\texttt{test\_public\_key\_lab.py}&Recalcularea și verificarea exemplului salvat.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Concluzie}
+
+RSA și ElGamal au recuperat același număr ASCII, iar schimbul
+Diffie--Hellman a produs același secret la Alice și Bob. Conversia explicită
+ASCII--hexazecimal--zecimal și salvarea tuturor valorilor mari permit
+verificarea calculelor, chiar dacă numerele de 2048 de biți nu sunt
+confortabile de citit pe hârtie. Exemplele sunt intenționat apropiate de
+formulele matematice din curs; protecțiile necesare unui protocol real sunt
+explicate separat.
+
+\begin{thebibliography}{9}
+\bibitem{rfc7919} IETF, \emph{RFC 7919: Negotiated Finite Field Diffie-Hellman
+Ephemeral Parameters for TLS}, anexa A.1 (ffdhe2048),
+\url{https://datatracker.ietf.org/doc/html/rfc7919}.
+\bibitem{task} \emph{Lucrare de laborator nr. 5. Criptografia cu chei publice},
+îndrumarul furnizat pentru curs, sarcinile 2.1, 2.2 și 3.
+\end{thebibliography}
+\end{document}
