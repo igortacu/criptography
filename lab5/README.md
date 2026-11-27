@@ -5,9 +5,10 @@ zecimal `1556544083617506619250`. `p.txt` păstrează numărul prim din
 îndrumar (grupul ffdhe2048, g = 2).
 
 ```sh
-python3 -m pip install -r requirements.txt
-python3 public_key_lab.py                # generează rezultate noi în results_new.json
-python3 -m unittest -v test_public_key_lab.py
+uv sync                             # din rădăcina proiectului
+cd lab5
+../.venv/bin/python public_key_lab.py                # generează rezultate noi în results_new.json
+../.venv/bin/python -m unittest -v test_public_key_lab.py
 pdflatex report.tex                      # de două ori pentru cuprins
 ```
 

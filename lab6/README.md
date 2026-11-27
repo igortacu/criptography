@@ -6,10 +6,11 @@ ambele sarcini. Mesajul este conținutul exact al `../lab2/plaintext_v23.txt`
 îndrumar, păstrați în `../lab5/p.txt`.
 
 ```sh
-make -C lab6
-python3 lab6/signatures.py verify
-make -C lab6 test
-python3 lab6/signatures.py generate --results lab6/results_new.json
+uv sync                             # instalează cryptography în .venv
+make -C lab6                         # compilează utilitarul HAVAL
+.venv/bin/python lab6/signatures.py verify
+make -C lab6 test                    # folosește .venv/bin/python
+.venv/bin/python lab6/signatures.py generate --results lab6/results_new.json
 cd lab6 && pdflatex report.tex && pdflatex report.tex
 ```
 
